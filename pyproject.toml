@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sentinel-live-view"
+version = "0.1.0"
+description = "Display the current Sentinel Live preview on a dedicated monitor."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["Pillow>=9.3"]
+
+[project.optional-dependencies]
+# Pillow bundles type annotations starting in 10.3.
+dev = ["mypy>=1.11", "Pillow>=10.3", "pytest>=8", "ruff>=0.9"]
+
+[tool.setuptools]
+py-modules = ["viewer"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.format]
+exclude = ["*.md"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

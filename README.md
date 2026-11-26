@@ -4,7 +4,7 @@ A fullscreen display for Sentinel Live previews. Live composes the bed, stock, m
 
 ## Run on Raspberry Pi OS
 
-Install Tk and Pillow, then run the viewer from a graphical session. Use the actual URL of the Live preview endpoint in place of the example. Press Escape to exit.
+Use Raspberry Pi OS with Python 3.11 or newer. Install Tk and Pillow, then run the viewer from a graphical session. Use the actual URL of the Live preview endpoint in place of the example. Press Escape to exit.
 
 ```sh
 sudo apt install python3-tk python3-pil.imagetk
@@ -37,15 +37,7 @@ fi
 
 ## Live endpoint
 
-The viewer takes the full HTTP or HTTPS URL. The proposed Live path is `/preview.png`.
-
-| Response | Meaning |
-| --- | --- |
-| `200 OK` with `Content-Type: image/png` | Display the PNG. An optional `ETag` lets the viewer skip downloading an unchanged image. |
-| `304 Not Modified` | Keep displaying the image identified by the viewer's `If-None-Match` header. |
-| `204 No Content` | Clear the image and show black until a new preview arrives. |
-
-Live should send `Cache-Control: no-cache` so clients revalidate the current preview. Use a different `ETag` when the image changes. A 1920 × 1080 PNG is a suitable starting size for a 1080p display. The viewer accepts up to 12 MiB and 4096 × 2160 pixels total.
+The viewer takes the full HTTP or HTTPS URL. The proposed Live path is `/preview.png`. A 1920 × 1080 PNG is a suitable starting size for a 1080p display. See the [preview HTTP contract](docs/design.md#preview-http-contract) for response behavior and limits.
 
 ## Try it without Live
 
@@ -58,3 +50,15 @@ python3 -m http.server --bind 127.0.0.1 8080
 Start the viewer in a second terminal with `http://127.0.0.1:8080/preview.png`. Replace the PNG to see it update. Stop the server to check that the last image stays visible.
 
 The viewer can be exercised against a test server today. The Live renderer and endpoint are tracked in the [issue drafts](docs/issue-drafts.md).
+
+## Development
+
+Start with the [repository instructions](AGENTS.md), [design](docs/design.md), and [invariants](docs/invariants/README.md). Create a Python 3.11+ development environment from the repository root.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install ".[dev]"
+```
+
+Run the [verification commands](docs/workflows/implement.md#verify-a-change) before pushing a change.

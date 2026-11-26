@@ -23,7 +23,7 @@ Compose a top-down preview from the selected machine profile, the recorded stock
 
 ## Sentinel Live — Serve the active preview to Sentinel Live View
 
-Make the current preview available to the display Pi from a stable HTTP URL on the shop network. Use the response contract in the viewer README.
+Make the current preview available to the display Pi from a stable HTTP URL on the shop network. Follow the [preview HTTP contract](design.md#preview-http-contract).
 
 - [ ] Serve the complete current PNG at `GET /preview.png` with `Content-Type: image/png` and an `ETag`.
 - [ ] Return `304` for a matching `If-None-Match` when the same preview is still active.
