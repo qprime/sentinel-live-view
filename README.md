@@ -35,6 +35,26 @@ if [ -z "${DISPLAY:-}" ] && [ "$(tty)" = /dev/tty1 ]; then
 fi
 ```
 
+### Monitor sleep and wake
+
+On labwc, install `wlopm` and run it in the kiosk session to see the output name. Add the output and delay to the viewer's startup command. The shop Pi uses `HDMI-A-1` and a 30-second delay.
+
+```sh
+/usr/bin/python3 viewer.py http://live-host:8080/preview.png \
+    --monitor-output HDMI-A-1 --sleep-after-clear 30
+```
+
+Live's clear makes the screen black immediately. Standby starts on the first successful poll that still reports a clear after the delay. The viewer keeps polling and wakes the monitor when an image returns. Omit `--sleep-after-clear` to leave automatic standby disabled.
+
+To command sleep or wake explicitly, run one of these in the kiosk session. Over SSH, use the kiosk login and set its `XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY` so the command reaches the running session.
+
+```sh
+/usr/bin/python3 viewer.py --monitor-output HDMI-A-1 --monitor-power sleep
+/usr/bin/python3 viewer.py --monitor-output HDMI-A-1 --monitor-power wake
+```
+
+An explicit command changes HDMI power immediately. The viewer still manages the next automatic transition based on Live's preview state. The commands work from the same graphical session even while HDMI is in standby.
+
 ## Live endpoint
 
 The viewer takes the full HTTP or HTTPS URL. The proposed Live path is `/preview.png`. A 1920 × 1080 PNG is a suitable starting size for a 1080p display. See the [preview HTTP contract](docs/design.md#preview-http-contract) for response behavior and limits.

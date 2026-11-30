@@ -63,10 +63,11 @@ def test_preview_http_contract() -> None:
     assert requests == [None, '"red"', '"red"', None]
 
 
-def test_poll_replaces_clears_and_preserves_the_display(monkeypatch: pytest.MonkeyPatch) -> None:
-    red = viewer.PreviewUpdate(Image.new("RGB", (30, 20), "red"), '"red"')
-    blue = viewer.PreviewUpdate(Image.new("RGB", (30, 20), "blue"), '"blue"')
-    outcomes = [red, None, OSError("network offline"), viewer.PreviewUpdate(None, None), blue]
+def simulate_viewer(
+    monkeypatch: pytest.MonkeyPatch,
+    outcomes: list[viewer.PreviewUpdate | OSError | None],
+    monitor: viewer.MonitorConfig | None = None,
+) -> tuple[Mock, Mock, Mock]:
     fetch = Mock(side_effect=outcomes)
     monkeypatch.setattr(viewer, "fetch_preview", fetch)
 
@@ -103,7 +104,21 @@ def test_poll_replaces_clears_and_preserves_the_display(monkeypatch: pytest.Monk
 
     root.mainloop.side_effect = mainloop
     url = "http://localhost/preview.png"
-    viewer.run(url, 2000)
+    viewer.run(url, 2000, monitor)
+    return fetch, display, photo_image
+
+
+def test_poll_replaces_clears_and_preserves_the_display(monkeypatch: pytest.MonkeyPatch) -> None:
+    red = viewer.PreviewUpdate(Image.new("RGB", (30, 20), "red"), '"red"')
+    blue = viewer.PreviewUpdate(Image.new("RGB", (30, 20), "blue"), '"blue"')
+    outcomes: list[viewer.PreviewUpdate | OSError | None] = [
+        red,
+        None,
+        OSError("network offline"),
+        viewer.PreviewUpdate(None, None),
+        blue,
+    ]
+    fetch, display, photo_image = simulate_viewer(monkeypatch, outcomes)
 
     assert display.configure.call_args_list == [
         call(image="red-frame"),
@@ -111,6 +126,7 @@ def test_poll_replaces_clears_and_preserves_the_display(monkeypatch: pytest.Monk
         call(image="blue-frame"),
     ]
     assert [image.args[0].size for image in photo_image.call_args_list] == [(150, 100), (150, 100)]
+    url = "http://localhost/preview.png"
     assert fetch.call_args_list == [
         call(url, None),
         call(url, '"red"'),
@@ -118,3 +134,54 @@ def test_poll_replaces_clears_and_preserves_the_display(monkeypatch: pytest.Monk
         call(url, '"red"'),
         call(url, None),
     ]
+
+
+def test_monitor_power_tracks_confirmed_clears_and_preview_return(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    image = viewer.PreviewUpdate(Image.new("RGB", (30, 20), "red"), '"red"')
+    cleared = viewer.PreviewUpdate(None, None)
+    outcomes: list[viewer.PreviewUpdate | OSError | None] = [
+        image,
+        None,
+        cleared,
+        cleared,
+        OSError("network offline"),
+        cleared,
+        cleared,
+        OSError("network offline"),
+        image,
+        None,
+    ]
+    power = Mock(return_value=True)
+    monotonic = Mock(side_effect=[10, 15, 25, 30])
+    events = Mock()
+    events.attach_mock(monotonic, "monotonic")
+    events.attach_mock(power, "power")
+    monkeypatch.setattr(viewer, "set_monitor_power", power)
+    monkeypatch.setattr(viewer, "monotonic", monotonic)
+    simulate_viewer(monkeypatch, outcomes, viewer.MonitorConfig("HDMI-A-1", 15))
+
+    assert events.mock_calls == [
+        call.power("HDMI-A-1", awake=True),
+        call.monotonic(),
+        call.monotonic(),
+        call.monotonic(),
+        call.power("HDMI-A-1", awake=False),
+        call.monotonic(),
+        call.power("HDMI-A-1", awake=True),
+    ]
+
+
+def test_manual_monitor_power_reports_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    command = Mock(return_value=SimpleNamespace(returncode=0, stderr="ERROR: missing output"))
+    monkeypatch.setattr(viewer.subprocess, "run", command)
+    monkeypatch.setattr(
+        sys, "argv", ["viewer.py", "--monitor-output", "HDMI-A-1", "--monitor-power", "sleep"]
+    )
+
+    with pytest.raises(SystemExit) as exit_error:
+        viewer.main()
+
+    assert exit_error.value.code == 1
+    assert command.call_args.args == (["wlopm", "--off", "HDMI-A-1"],)

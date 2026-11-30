@@ -8,6 +8,12 @@ Run `viewer.py` with the full HTTP or HTTPS preview URL and an optional polling 
 
 A single background worker downloads and decodes PNGs. The Tk event loop keeps the last valid frame, scales it to the available screen area without changing the aspect ratio, and centers it on a black background. Press Escape to exit. The entry point and both parts of the polling loop are in [viewer.py](../viewer.py).
 
+## Monitor power
+
+Monitor power is optional and targets one named Wayland output through `wlopm`. The same worker that polls for previews serializes automatic power operations with successful responses. A completed drawing stays visible while it remains the active preview. A successful clear blanks the frame and starts the optional monotonic delay. The first successful clear at or beyond the deadline requests standby. A new image cancels the delay, and the first image after a clear or startup requests wake. An unchanged or failed poll preserves the displayed frame and power state. If a power request fails, a subsequent successful poll can retry it while the same preview state applies.
+
+The explicit CLI command changes the output directly in the kiosk's Wayland session. Repeated clears after automatic standby and repeated requests for an active preview leave that manual state in place until another automatic transition. Monitor power commands have a timeout, and the viewer keeps polling after command failure. See the [monitor setup](../README.md#monitor-sleep-and-wake).
+
 ## Preview HTTP contract
 
 The viewer takes a configurable URL. The proposed Live route is `GET /preview.png`.
