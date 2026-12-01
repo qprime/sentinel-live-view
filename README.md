@@ -1,6 +1,24 @@
 # Sentinel Live View
 
-A fullscreen display for Sentinel Live previews. Live composes the bed, stock, millimeter grid, work zero, and proposed drawing or carve into one PNG. The viewer polls for that image, fits it to the monitor, and displays black when Live clears the preview.
+A fullscreen PNG viewer for CNC layout previews. It polls an HTTP endpoint, fits the image to the display, and goes black when the endpoint clears the preview. It can put a kiosk monitor into standby after a clear and wake it when an image returns.
+
+## Try it locally
+
+The fullscreen demo needs Python 3.11 or newer, Tk, Pillow, and a graphical session. On Raspberry Pi OS, install Tk and Pillow with `sudo apt install python3-tk python3-pil.imagetk`. On other systems, install Tk for your Python and use the [development environment](#development) to install Pillow. Use the same interpreter in both terminals.
+
+```sh
+mkdir -p demo
+python3 -c 'from PIL import Image; Image.new("RGB", (640, 360), "steelblue").save("demo/preview.png")'
+python3 -m http.server --bind 127.0.0.1 --directory demo 8080
+```
+
+```sh
+python3 viewer.py http://127.0.0.1:8080/preview.png
+```
+
+Generate the PNG again with a different color to see it update. Stop the server to see the viewer retain the last frame. Press Escape to exit. The automated tests also exercise an explicit HTTP clear.
+
+For source review, start with [viewer.py](viewer.py), the [HTTP contract](docs/design.md#preview-http-contract), and the [tests](tests/test_viewer.py). The tests use loopback HTTP and a simulated display.
 
 ## Run on Raspberry Pi OS
 
@@ -37,7 +55,7 @@ fi
 
 ### Monitor sleep and wake
 
-On labwc, install `wlopm` and run it in the kiosk session to see the output name. Add the output and delay to the viewer's startup command. The shop Pi uses `HDMI-A-1` and a 30-second delay.
+On labwc, install `wlopm` and run it in the kiosk session to see the output name. Add the output and delay to the viewer's startup command. The example uses the output name `HDMI-A-1` and a 30-second delay.
 
 ```sh
 /usr/bin/python3 viewer.py http://live-host:8080/preview.png \
@@ -57,19 +75,7 @@ An explicit command changes HDMI power immediately. The viewer still manages the
 
 ## Live endpoint
 
-The viewer takes the full HTTP or HTTPS URL. The proposed Live path is `/preview.png`. A 1920 × 1080 PNG is a suitable starting size for a 1080p display. See the [preview HTTP contract](docs/design.md#preview-http-contract) for response behavior and limits.
-
-## Try it without Live
-
-Serve a PNG from a directory with no other files you need to expose. Copy any PNG to `preview.png` in that directory, then run the server from there.
-
-```sh
-python3 -m http.server --bind 127.0.0.1 8080
-```
-
-Start the viewer in a second terminal with `http://127.0.0.1:8080/preview.png`. Replace the PNG to see it update. Stop the server to check that the last image stays visible.
-
-The viewer can be exercised against a test server today. The Live renderer and endpoint are tracked in the [issue drafts](docs/issue-drafts.md).
+The viewer takes the full HTTP or HTTPS URL. The planned built-in Sentinel Live publisher uses `/preview.png`. You can run the viewer today with any endpoint that follows the contract. A 1920 × 1080 PNG is a suitable starting size for a 1080p display. See the [preview HTTP contract](docs/design.md#preview-http-contract) for response behavior and limits.
 
 ## Development
 
@@ -82,3 +88,7 @@ python -m pip install ".[dev]"
 ```
 
 Run the [verification commands](docs/workflows/implement.md#verify-a-change) before pushing a change.
+
+## Copyright
+
+All rights reserved. This repository is shared for portfolio review. See [COPYRIGHT](COPYRIGHT).

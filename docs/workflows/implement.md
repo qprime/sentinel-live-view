@@ -16,4 +16,4 @@ python -m pytest
 git diff --check
 ```
 
-The test suite uses a loopback HTTP server and simulated display. Check changed documentation links and commands. Use the [Pi bring-up checklist](https://github.com/qprime/sentinel-live-view/issues/1) for fullscreen, startup, and shop-network acceptance. Record which checks ran.
+The test suite uses a loopback HTTP server and simulated display. Check changed documentation links and commands. Use the [Pi bring-up checklist](../validation.md) for fullscreen, startup, and shop-network acceptance. Record which checks ran.

@@ -16,7 +16,7 @@ The explicit CLI command changes the output directly in the kiosk's Wayland sess
 
 ## Preview HTTP contract
 
-The viewer takes a configurable URL. The proposed Live route is `GET /preview.png`.
+The viewer takes a configurable URL. The planned Live publisher route is `GET /preview.png`.
 
 | Response | Viewer action |
 | --- | --- |
@@ -25,4 +25,4 @@ The viewer takes a configurable URL. The proposed Live route is `GET /preview.pn
 | `204 No Content` | Show black and forget the previous tag. |
 | Network, HTTP, or image error | Keep the last valid frame and tag, log the failure, and retry on the next poll. |
 
-The viewer sends `Cache-Control: no-cache` and sends `If-None-Match` when it has a tag. Live should revalidate cached responses, return a new tag when the image changes, and publish a complete PNG before serving it. The viewer accepts up to 12 MiB and 8,847,360 pixels per image. The viewer is usable with a test server while the [Live publisher and renderer](issue-drafts.md) are pending.
+The viewer sends `Cache-Control: no-cache` and sends `If-None-Match` when it has a tag. Live should revalidate cached responses, return a new tag when the image changes, and publish a complete PNG before serving it. The viewer accepts up to 12 MiB and 8,847,360 pixels per image. The [standalone demo](../README.md#try-it-locally) uses a local HTTP server. Live already renders a local plot PNG. Its built-in HTTP publisher is planned.
